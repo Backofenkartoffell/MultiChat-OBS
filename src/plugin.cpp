@@ -9,6 +9,8 @@
 #define WIN32_LEAN_AND_MEAN
 #include <windows.h>
 #include <winhttp.h>
+#include <windowsx.h>
+#include <commctrl.h>
 
 #include <string>
 
@@ -21,7 +23,17 @@ static const wchar_t *HOST = L"localhost";
 #endif
 static const INTERNET_PORT PORT = MULTICHAT_PORT;
 static const int FINISHED_LOADING = 26; // obs_frontend_event
-static const char *DOCK = "multichat-dock";
+// Das erste Dock ist der Chat, die anderen stehen im Menue "Docks" bereit. Schmaler als width wird es
+// unleserlich, OBS quetschte die Docks sonst zusammen.
+struct Dock {
+	const char *id, *title, *german, *page;
+	int width;
+};
+static const Dock DOCKS[] = {
+	{"multichat-dock", "MultiChat", "MultiChat", "", 390},
+	{"multichat-modlog", "MultiChat Mod Log", "MultiChat Mod-Protokoll", "?dock=mod", 240},
+	{"multichat-events", "MultiChat Events", "MultiChat Events", "?dock=events", 240},
+};
 
 // Schnittstelle von obs-browser (panel/browser-panel.hpp), nur der gebrauchte Anfang.
 struct QCef {
@@ -166,12 +178,12 @@ struct Size {
 	int width, height;
 };
 
-static void show_parent(void (*show)(void *), void (*resize)(void *, const Size &))
+static void show_parent(void *w, void (*show)(void *), void (*resize)(void *, const Size &))
 {
 	__try {
 		// QObject: { vtable, d_ptr }, QObjectData: { vtable, q_ptr, parent, ... } (gleich in ganz Qt 6)
-		void **data = static_cast<void ***>(widget)[1];
-		if (data && data[1] == widget && data[2]) {
+		void **data = static_cast<void ***>(w)[1];
+		if (data && data[1] == w && data[2]) {
 			if (resize)
 				resize(data[2], Size{400, 640});
 			show(data[2]);
@@ -191,13 +203,108 @@ static void show_first_time()
 	if (f == INVALID_HANDLE_VALUE)
 		return; // sonst kaeme es bei jedem Start wieder
 	CloseHandle(f);
-	show_parent(show, find<void (*)(void *, const Size &)>(L"Qt6Widgets.dll", "?resize@QWidget@@QEAAXAEBVQSize@@@Z"));
+	show_parent(widget, show, find<void (*)(void *, const Size &)>(L"Qt6Widgets.dll", "?resize@QWidget@@QEAAXAEBVQSize@@@Z"));
+}
+
+// Zieht man an der Linie neben dem Chat, verteilt Qt den Platz nur unter den Docks dieser Seite. Steht das
+// Nachbar-Dock schon auf seinem Mindestmass, bewegt sich nichts. Hier gibt stattdessen die Vorschau in der Mitte
+// Platz ab oder bekommt welchen, die Docks dazwischen ruecken mit.
+template<typename T> struct List { // QList von Qt 6 mit fremden Daten
+	void *header;
+	T *data;
+	ptrdiff_t size;
+};
+
+static int grip; // Abstand der Maus von der Kante beim Anfassen
+static bool pulling, pull_left;
+
+static HWND chat_window(HWND main)
+{
+	auto id = find<WPARAM (*)(void *)>(L"Qt6Widgets.dll", "?winId@QWidget@@QEBA_KXZ");
+	HWND h = id && widget ? reinterpret_cast<HWND>(id(widget)) : nullptr;
+	return h && IsWindowVisible(h) && GetAncestor(h, GA_ROOT) == main ? h : nullptr;
+}
+
+static void set_width(int pixels, HWND main)
+{
+	auto window = find<void *(*)()>(L"obs-frontend-api.dll", "obs_frontend_get_main_window");
+	auto resize = find<void (*)(void *, const List<void *> &, const List<int> &, int)>(
+		L"Qt6Widgets.dll",
+		"?resizeDocks@QMainWindow@@QEAAXAEBV?$QList@PEAVQDockWidget@@@@AEBV?$QList@H@@W4Orientation@Qt@@@Z");
+	if (!window || !resize)
+		return;
+	__try {
+		void *dock = static_cast<void ***>(widget)[1][2];
+		int width = MulDiv(pixels, 96, GetDpiForWindow(main));
+		if (width < DOCKS[0].width)
+			width = DOCKS[0].width;
+		resize(window(), List<void *>{nullptr, &dock, 1}, List<int>{nullptr, &width, 1}, 1);
+	} __except (EXCEPTION_EXECUTE_HANDLER) {
+	}
+}
+
+// 1: Chat liegt links von der Vorschau, 2: rechts, sonst 0
+static int side()
+{
+	auto window = find<void *(*)()>(L"obs-frontend-api.dll", "obs_frontend_get_main_window");
+	auto area = find<int (*)(void *, void *)>(
+		L"Qt6Widgets.dll", "?dockWidgetArea@QMainWindow@@QEBA?AW4DockWidgetArea@Qt@@PEAVQDockWidget@@@Z");
+	if (!window || !area)
+		return 0;
+	__try {
+		return area(window(), static_cast<void ***>(widget)[1][2]);
+	} __except (EXCEPTION_EXECUTE_HANDLER) {
+		return 0;
+	}
+}
+
+static LRESULT CALLBACK main_proc(HWND main, UINT msg, WPARAM w, LPARAM l, UINT_PTR, DWORD_PTR)
+{
+	if (msg == WM_LBUTTONDOWN) {
+		HWND chat = chat_window(main);
+		POINT p = {GET_X_LPARAM(l), GET_Y_LPARAM(l)};
+		RECT r;
+		int where = chat ? side() : 0;
+		if ((where == 1 || where == 2) && GetWindowRect(chat, &r)) {
+			ClientToScreen(main, &p);
+			int near_edge = where == 2 ? r.left - p.x : p.x - r.right;
+			if (near_edge >= 0 && near_edge <= 8 && p.y >= r.top && p.y <= r.bottom) {
+				grip = near_edge;
+				pull_left = where == 2;
+				pulling = true;
+				SetCapture(main);
+				return 0;
+			}
+		}
+	} else if (pulling && msg == WM_MOUSEMOVE) {
+		HWND chat = chat_window(main);
+		POINT p = {GET_X_LPARAM(l), GET_Y_LPARAM(l)};
+		RECT r;
+		if (chat && GetWindowRect(chat, &r)) {
+			ClientToScreen(main, &p);
+			set_width(pull_left ? r.right - p.x - grip : p.x - r.left - grip, main);
+		}
+		return 0;
+	} else if (pulling && (msg == WM_LBUTTONUP || msg == WM_CAPTURECHANGED)) {
+		pulling = false;
+		if (msg == WM_LBUTTONUP) {
+			ReleaseCapture();
+			return 0;
+		}
+	} else if (msg == WM_NCDESTROY) {
+		RemoveWindowSubclass(main, main_proc, 1);
+	}
+	return DefSubclassProc(main, msg, w, l);
 }
 
 static void on_event(int event, void *)
 {
-	if (event == FINISHED_LOADING)
-		show_first_time();
+	if (event != FINISHED_LOADING)
+		return;
+	show_first_time();
+	auto handle = find<HWND (*)()>(L"obs-frontend-api.dll", "obs_frontend_get_main_window_handle");
+	if (handle && handle())
+		SetWindowSubclass(handle(), main_proc, 1, 0);
 }
 
 EXPORT void obs_module_post_load(void)
@@ -217,10 +324,22 @@ EXPORT void obs_module_post_load(void)
 		return;
 	}
 	cef->init_browser();
-	widget = cef->create_widget(nullptr, start_url(), nullptr);
-	if (!widget || !add_dock(DOCK, "MultiChat", widget)) {
-		log("OBS hat das Dock nicht angenommen");
-		return;
+	auto min_width = find<void (*)(void *, int)>(L"Qt6Widgets.dll", "?setMinimumWidth@QWidget@@QEAAXH@Z");
+	auto locale = find<const char *(*)()>(L"obs.dll", "obs_get_locale");
+	const char *language = locale ? locale() : nullptr;
+	bool german = language && !strncmp(language, "de", 2);
+	for (const Dock &d : DOCKS) {
+		void *w = cef->create_widget(nullptr, start_url() + d.page, nullptr);
+		if (w && min_width)
+			min_width(w, d.width);
+		if (!w || !add_dock(d.id, german ? d.german : d.title, w)) {
+			log("OBS hat ein Dock nicht angenommen");
+			if (!widget)
+				return;
+			continue;
+		}
+		if (!widget)
+			widget = w;
 	}
 	if (add_event)
 		add_event(on_event, nullptr);

@@ -4,12 +4,16 @@
 
 # MultiChat for OBS
 
-Shows [MultiChat](https://github.com/Backofenkartoffell/MultiChat) right inside OBS Studio as a dock: Twitch, Kick, YouTube and TikTok chat in one place, with moderation. Your viewers don't see any of it.
+Shows [MultiChat](https://github.com/Backofenkartoffell/MultiChat) right inside OBS Studio: Twitch, Kick, YouTube and TikTok chat in one place, with moderation. Your viewers don't see any of it.
+
+![Three docks side by side: chat, events with subs, bits, Kicks and a raid, and the mod log](docs/obs-docks.png)
+
+**Three docks:** chat, events (subs, bits, Kicks, raids) and mod log. Place each one wherever you like.
 
 ![The dock: chat with a highlighted user, the top bar folds away and comes back](docs/obs-dock.gif)
 
-- Same streamers, sign-ins, favorites and design as the app. Changes show up on both sides right away.
-- The dock remembers on its own which streamer it shows, whether mod mode is on and how it is laid out.
+- Same streamers, sign-ins and favorites as the app. Changes show up on both sides right away.
+- The docks remember on their own which streamer they show, their design, whether mod mode is on and how the chat is laid out.
 - If the app is closed, it runs invisibly in the background as long as OBS is open.
 
 ## Install
@@ -19,7 +23,7 @@ Needs Windows and OBS Studio 32 or newer.
 - **You already have MultiChat:** Settings, OBS, “Install in OBS”.
 - **OBS only:** download `MultiChat-OBS-Setup.exe` from the [releases](https://github.com/Backofenkartoffell/MultiChat-OBS/releases/latest) and run it. It also installs what it needs from MultiChat.
 
-Restart OBS afterwards. The dock is in the “Docks” menu under “MultiChat”.
+Restart OBS afterwards. The docks are in the “Docks” menu: “MultiChat”, “MultiChat Events” and “MultiChat Mod Log”. If one won't snap into place, untick “Lock Docks” there.
 
 ## Build it yourself
 

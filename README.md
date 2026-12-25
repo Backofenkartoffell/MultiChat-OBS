@@ -6,7 +6,7 @@
 
 Shows [MultiChat](https://github.com/Backofenkartoffell/MultiChat) right inside OBS Studio: Twitch, Kick, YouTube and TikTok chat in one place, with moderation. Your viewers don't see any of it.
 
-![Three docks side by side: chat, events with subs, bits, Kicks and a raid, and the mod log](docs/obs-docks.png)
+![OBS Studio with three MultiChat docks on the right: events with subs, bits, Kicks and a raid, the mod log below, and the chat](docs/obs-docks.png)
 
 **Three docks:** chat, events (subs, bits, Kicks, raids) and mod log. Place each one wherever you like.
 

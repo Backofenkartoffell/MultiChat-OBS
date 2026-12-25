@@ -6,7 +6,7 @@
 
 Zeigt [MultiChat](https://github.com/Backofenkartoffell/MultiChat) direkt in OBS Studio: Twitch-, Kick-, YouTube- und TikTok-Chat an einem Ort, mit Moderation. Die Zuschauer sehen davon nichts.
 
-![Drei Docks nebeneinander: Chat, Events mit Subs, Bits, Kicks und einem Raid, und das Mod-Protokoll](docs/de/obs-docks.png)
+![OBS Studio mit drei MultiChat-Docks rechts: Events mit Subs, Bits, Kicks und einem Raid, darunter das Mod-Protokoll, daneben der Chat](docs/de/obs-docks.png)
 
 **Drei Docks:** Chat, Events (Subs, Bits, Kicks, Raids) und Mod-Protokoll. Jedes platzierst du, wo du willst.
 

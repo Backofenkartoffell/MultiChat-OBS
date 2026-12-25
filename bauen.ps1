@@ -1,5 +1,5 @@
 # Baut dist\multichat-obs.dll. Braucht nur Visual Studio 2022 mit C++, keine OBS- oder Qt-Pakete.
-param([string]$Version = '1.1.0', [string]$Extra = '')
+param([string]$Version = '1.1.1', [string]$Extra = '')
 $ErrorActionPreference = 'Stop'
 Set-Location $PSScriptRoot
 $vs = & "${env:ProgramFiles(x86)}\Microsoft Visual Studio\Installer\vswhere.exe" -latest -products * `

@@ -11,6 +11,7 @@
 #include <winhttp.h>
 #include <windowsx.h>
 #include <commctrl.h>
+#include <tlhelp32.h>
 
 #include <string>
 
@@ -350,9 +351,77 @@ EXPORT void obs_module_post_load(void)
 
 /* ---------- Anmeldung bei OBS ---------- */
 
+// Schliesst man OBS und oeffnet es gleich wieder, raeumt das alte im Hintergrund noch auf. Der Browser von OBS darf aber
+// nur einmal laufen: Der neue startet dann nicht, und alle Browser-Docks bleiben leer. Darum hier warten, bis das alte
+// weg ist. Dieses Plugin wird geladen, bevor OBS den Browser startet.
+struct Look {
+	DWORD pid;
+	bool visible;
+};
+
+static BOOL CALLBACK look_window(HWND w, LPARAM p)
+{
+	Look *look = reinterpret_cast<Look *>(p);
+	DWORD pid = 0;
+	GetWindowThreadProcessId(w, &pid);
+	if (pid == look->pid && IsWindowVisible(w)) {
+		look->visible = true;
+		return FALSE;
+	}
+	return TRUE;
+}
+
+static bool has_window(DWORD pid)
+{
+	Look look = {pid, false};
+	EnumWindows(look_window, reinterpret_cast<LPARAM>(&look));
+	return look.visible;
+}
+
+static void wait_for_old_obs()
+{
+	wchar_t mine[MAX_PATH * 4], other[MAX_PATH * 4];
+	if (!GetModuleFileNameW(nullptr, mine, ARRAYSIZE(mine)))
+		return;
+	const wchar_t *name = wcsrchr(mine, L'\\');
+	HANDLE all = CreateToolhelp32Snapshot(TH32CS_SNAPPROCESS, 0);
+	if (!name || all == INVALID_HANDLE_VALUE)
+		return;
+	const ULONGLONG start = GetTickCount64(), end = start + 10000; // haengt das alte ganz, geht es trotzdem weiter
+	bool waited = false;
+	PROCESSENTRY32W e = {sizeof(e)};
+	for (BOOL more = Process32FirstW(all, &e); more; more = Process32NextW(all, &e)) {
+		if (e.th32ProcessID == GetCurrentProcessId() || _wcsicmp(e.szExeFile, name + 1))
+			continue;
+		HANDLE p = OpenProcess(PROCESS_QUERY_LIMITED_INFORMATION | SYNCHRONIZE, FALSE, e.th32ProcessID);
+		if (!p)
+			continue;
+		DWORD size = ARRAYSIZE(other);
+		// Hat es noch ein Fenster, laufen absichtlich zwei OBS nebeneinander
+		if (QueryFullProcessImageNameW(p, 0, other, &size) && !_wcsicmp(other, mine)) {
+			while (GetTickCount64() < end && !has_window(e.th32ProcessID)) {
+				DWORD state = WaitForSingleObject(p, 100);
+				if (state != WAIT_TIMEOUT) {
+					waited = waited || GetTickCount64() - start > 50;
+					break;
+				}
+				waited = true;
+			}
+		}
+		CloseHandle(p);
+	}
+	CloseHandle(all);
+	if (waited) {
+		char text[96];
+		sprintf_s(text, "%llu ms auf das vorige OBS gewartet", GetTickCount64() - start);
+		log(text);
+	}
+}
+
 EXPORT bool obs_module_load(void)
 {
 	log(VERSION);
+	wait_for_old_obs();
 	return true;
 }
 

@@ -1,4 +1,4 @@
-// MultiChat-Dock fuer OBS Studio 32 und neuer (Windows).
+// MultiChat OBS Tools: Docks und Dockmanager fuer OBS Studio 32 und neuer (Windows).
 // SPDX-License-Identifier: GPL-2.0-or-later
 //
 // Das Dock zeigt die Oberflaeche von MultiChat. Laeuft MultiChat nicht, startet das Plugin es
@@ -62,6 +62,15 @@ static void log(const char *text)
 		blog(300, "[MultiChat] %s", text);
 }
 
+static bool is_german()
+{
+	auto locale = find<const char *(*)()>(L"obs.dll", "obs_get_locale");
+	const char *language = locale ? locale() : nullptr;
+	return language && !strncmp(language, "de", 2);
+}
+
+#include "dockmanager.hpp"
+
 static std::wstring folder(int up)
 {
 	wchar_t path[MAX_PATH * 4];
@@ -94,6 +103,8 @@ static std::string start_url()
 	}
 	return out;
 }
+
+#include "quelle.hpp"
 
 /* ---------- MultiChat im Hintergrund ---------- */
 
@@ -302,6 +313,7 @@ static void on_event(int event, void *)
 {
 	if (event != FINISHED_LOADING)
 		return;
+	dockmanager::start(is_german());
 	show_first_time();
 	auto handle = find<HWND (*)()>(L"obs-frontend-api.dll", "obs_frontend_get_main_window_handle");
 	if (handle && handle())
@@ -316,6 +328,8 @@ EXPORT void obs_module_post_load(void)
 									    "obs_frontend_add_dock_by_id");
 	auto add_event = find<void (*)(void (*)(int, void *), void *)>(L"obs-frontend-api.dll",
 									"obs_frontend_add_event_callback");
+	if (add_event)
+		add_event(on_event, nullptr);
 	void *browser = get_module && get_lib ? get_module("obs-browser") : nullptr;
 	HMODULE lib = browser ? static_cast<HMODULE>(get_lib(browser)) : nullptr;
 	auto create = lib ? reinterpret_cast<QCef *(*)()>(GetProcAddress(lib, "obs_browser_create_qcef")) : nullptr;
@@ -326,9 +340,7 @@ EXPORT void obs_module_post_load(void)
 	}
 	cef->init_browser();
 	auto min_width = find<void (*)(void *, int)>(L"Qt6Widgets.dll", "?setMinimumWidth@QWidget@@QEAAXH@Z");
-	auto locale = find<const char *(*)()>(L"obs.dll", "obs_get_locale");
-	const char *language = locale ? locale() : nullptr;
-	bool german = language && !strncmp(language, "de", 2);
+	bool german = is_german();
 	for (const Dock &d : DOCKS) {
 		void *w = cef->create_widget(nullptr, start_url() + d.page, nullptr);
 		if (w && min_width)
@@ -342,8 +354,6 @@ EXPORT void obs_module_post_load(void)
 		if (!widget)
 			widget = w;
 	}
-	if (add_event)
-		add_event(on_event, nullptr);
 	stop = CreateEventW(nullptr, TRUE, FALSE, nullptr);
 	worker = CreateThread(nullptr, 0, watch, nullptr, 0, nullptr);
 	log("Dock bereit");
@@ -422,6 +432,7 @@ EXPORT bool obs_module_load(void)
 {
 	log(VERSION);
 	wait_for_old_obs();
+	quelle::add();
 	return true;
 }
 
@@ -448,12 +459,12 @@ EXPORT uint32_t obs_module_ver(void)
 
 EXPORT const char *obs_module_name(void)
 {
-	return "MultiChat";
+	return "MultiChat OBS Tools";
 }
 
 EXPORT const char *obs_module_description(void)
 {
-	return "Twitch, Kick, YouTube and TikTok chat as a dock";
+	return "Twitch, Kick, YouTube and TikTok chat as docks, and a manager for dock layouts";
 }
 
 EXPORT const char *obs_module_author(void)

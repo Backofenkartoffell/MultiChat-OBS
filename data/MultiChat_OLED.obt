@@ -1,0 +1,44 @@
+@OBSThemeMeta {
+    name: 'MultiChat OLED';
+    id: 'io.github.backofenkartoffell.MultiChat.OLED';
+    extends: 'com.obsproject.Yami';
+    author: 'Backofenkartoffell';
+    dark: 'true';
+}
+
+@OBSThemeVars {
+    --grey1: #48484e;
+    --grey2: #38383d;
+    --grey3: #2a2a2e;
+    --grey4: #1c1c1f;
+    --grey5: #151517;
+    --grey6: #0b0b0c;
+    --grey7: #000000;
+    --grey8: #000000;
+    --primary: #6b3fc4;
+    --primary_light: #7d50da;
+    --primary_lighter: #a970ff;
+    --primary_dark: #51309a;
+    --primary_darker: #3d2475;
+    --text: #e8eaee;
+    --text_light: #cdd2da;
+    --text_muted: #9aa1ad;
+    --text_inactive: #e8eaee;
+    --border_color: #2a2a2e;
+    --input_border: #2a2a2e;
+    --input_border_hover: var(--grey1);
+    --input_border_focus: var(--primary_lighter);
+    /* Heller als Schwarz, sonst sieht man den Rand der Leinwand nicht */
+    --bg_preview: #26262b;
+    --border_radius: 5px;
+    --border_radius_large: 7px;
+    --list_item_bg_selected: var(--primary);
+    --list_item_bg_hover: var(--grey4);
+    --button_border: #2a2a2e;
+    --button_border_hover: var(--primary_lighter);
+    --button_border_focus: var(--primary_lighter);
+    --tab_border_hover: var(--primary_lighter);
+    --scrollbar_border: var(--grey3);
+    --palette_link: var(--primary_lighter);
+    --palette_linkVisited: var(--primary_lighter);
+}

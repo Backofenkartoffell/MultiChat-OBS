@@ -4,6 +4,7 @@
 <style>
   body { margin: 0; height: 100vh; display: grid; place-content: center; gap: 12px; text-align: center; background: #14161a; color: #e8eaee; font: 14px/1.5 "Segoe UI", sans-serif; }
   p { margin: 0 20px; } a { color: #a970ff; } [hidden] { display: none; }
+  .stream { background: transparent; } .stream > * { display: none; } /* Quellen im Stream: bis MultiChat laeuft, ist nichts zu sehen */
   i { width: 26px; height: 26px; margin: auto; border: 3px solid #30353f; border-top-color: #a970ff; border-radius: 50%; animation: r 1s linear infinite; }
   @keyframes r { to { transform: rotate(1turn); } }
 </style>
@@ -12,6 +13,9 @@
 <p id="help" hidden></p>
 <script>
   // Wartet, bis MultiChat antwortet, und wechselt dann dorthin.
+  let query = location.search.replace("?dock", "");
+  if (/^=(stream|viewers)/.test(query)) document.body.className = "stream";
+  addEventListener("multichat", (e) => { query = "=" + e.detail.query; }); // in OBS wurde an der Quelle etwas umgestellt
   const de = navigator.language.startsWith("de"), app = "http://localhost:8765/";
   document.getElementById("wait").textContent = de ? "MultiChat startet …" : "Starting MultiChat …";
   document.getElementById("help").innerHTML = de
@@ -19,7 +23,7 @@
     : 'MultiChat is not responding. Is it installed? <a href="https://github.com/Backofenkartoffell/MultiChat/releases/latest" target="_blank">Download it here</a>';
   setTimeout(() => { document.getElementById("help").hidden = false; }, 30000);
   (async function look() {
-    try { await fetch(app + "lang.js", { mode: "no-cors", cache: "no-store" }); location.replace(app + "?obs" + location.search.replace("?dock", "")); }
+    try { await fetch(app + "lang.js", { mode: "no-cors", cache: "no-store" }); location.replace(app + "?obs" + query); }
     catch { setTimeout(look, 700); }
   })();
 </script>

@@ -19,8 +19,8 @@
   const de = navigator.language.startsWith("de"), app = "http://localhost:8765/";
   document.getElementById("wait").textContent = de ? "MultiChat startet …" : "Starting MultiChat …";
   document.getElementById("help").innerHTML = de
-    ? 'MultiChat antwortet nicht. Ist es installiert? <a href="https://github.com/Backofenkartoffell/MultiChat/releases/latest" target="_blank">Hier herunterladen</a>'
-    : 'MultiChat is not responding. Is it installed? <a href="https://github.com/Backofenkartoffell/MultiChat/releases/latest" target="_blank">Download it here</a>';
+    ? 'MultiChat antwortet nicht. Ist es installiert? <a href="https://github.com/Backofenkartoffel/MultiChat/releases/latest" target="_blank">Hier herunterladen</a>'
+    : 'MultiChat is not responding. Is it installed? <a href="https://github.com/Backofenkartoffel/MultiChat/releases/latest" target="_blank">Download it here</a>';
   setTimeout(() => { document.getElementById("help").hidden = false; }, 30000);
   (async function look() {
     try { await fetch(app + "lang.js", { mode: "no-cors", cache: "no-store" }); location.replace(app + "?obs" + query); }

@@ -469,7 +469,7 @@ EXPORT const char *obs_module_description(void)
 
 EXPORT const char *obs_module_author(void)
 {
-	return "Backofenkartoffell";
+	return "Backofenkartoffel";
 }
 
 BOOL WINAPI DllMain(HINSTANCE instance, DWORD reason, LPVOID)

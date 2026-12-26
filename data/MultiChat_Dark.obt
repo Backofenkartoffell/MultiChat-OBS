@@ -2,7 +2,7 @@
     name: 'MultiChat Dark';
     id: 'io.github.backofenkartoffell.MultiChat.Dark';
     extends: 'com.obsproject.Yami';
-    author: 'Backofenkartoffell';
+    author: 'Backofenkartoffel';
     dark: 'true';
 }
 

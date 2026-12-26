@@ -2,7 +2,7 @@
     name: 'MultiChat OLED';
     id: 'io.github.backofenkartoffell.MultiChat.OLED';
     extends: 'com.obsproject.Yami';
-    author: 'Backofenkartoffell';
+    author: 'Backofenkartoffel';
     dark: 'true';
 }
 
